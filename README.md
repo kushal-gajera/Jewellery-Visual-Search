@@ -6,6 +6,24 @@ Works out of the box on **Windows**, **macOS (Apple Silicon & Intel)**, and **Li
 
 ---
 
+## Quick Start (One-Click Launchers)
+
+Make sure **Python 3.10 – 3.12** is installed (on Windows, check **"Add python.exe to PATH"** during setup; on Debian/Ubuntu Linux, install `sudo apt install python3-tk python3-venv`).
+
+1. Download or clone this repository:
+   ```bash
+   git clone https://github.com/kushal-gajera/Jewellery-Visual-Search.git
+   ```
+2. **Double-click the launcher for your OS:**
+   * **Windows:** `start_windows.bat`
+   * **macOS:** `start_mac.command` *(first time: right-click → **Open** if macOS asks to confirm)*
+   * **Linux:** `./start_linux.sh`
+
+On the **first run**, the launcher automatically creates `.venv/`, detects whether you have an NVIDIA GPU (CUDA) or Apple Silicon (MPS) or CPU, installs PyTorch + `requirements.txt`, and opens the app.
+On **every launch after that**, it opens immediately — you can create a Desktop shortcut/alias to the launcher file for everyday use.
+
+---
+
 ## Key Features
 
 * **Universal Hardware Acceleration**: Automatically uses NVIDIA CUDA (`fp16`), Apple Silicon MPS (`fp32`), or multi-threaded CPU (`fp32`), with dynamic GPU out-of-memory batch reduction and safe CPU fallback.
@@ -17,61 +35,32 @@ Works out of the box on **Windows**, **macOS (Apple Silicon & Intel)**, and **Li
 
 ---
 
-## Requirements
+## Manual Installation (Optional)
 
-* **Python 3.10 – 3.12** (recommended for prebuilt `faiss-cpu` and `torch` wheels)
-* ~2 GB free disk space on first run (automatically downloads `openai/clip-vit-large-patch14` from Hugging Face Hub)
-* Tkinter (included with standard Windows/macOS Python installers; on Debian/Ubuntu Linux run `sudo apt install python3-tk`)
-
----
-
-## Installation
-
-### 1. Clone the repository & create a virtual environment
+If you prefer managing your own environment instead of using the one-click launchers:
 
 ```bash
-git clone <your-repo-url>
-cd <your-repo-folder>
-
 python -m venv .venv
-```
+# Windows:      .venv\Scripts\activate
+# macOS/Linux:  source .venv/bin/activate
 
-Activate the virtual environment:
+# Install PyTorch:
+#   macOS (MPS / Intel) or CPU-only Windows / Linux:
+pip install torch
+#   Windows / Linux with NVIDIA GPU (CUDA 12.6):
+pip install torch --index-url https://download.pytorch.org/whl/cu126
 
-* **Windows (Command Prompt):** `.venv\Scripts\activate`
-* **Windows (PowerShell):** `.venv\Scripts\Activate.ps1`
-* **macOS / Linux:** `source .venv/bin/activate`
-
-### 2. Install PyTorch for your hardware
-
-* **macOS (Apple Silicon MPS or Intel CPU), or CPU-only Windows / Linux:**
-  ```bash
-  pip install torch
-  ```
-* **Windows / Linux with an NVIDIA GPU (CUDA 12.6):**
-  ```bash
-  pip install torch --index-url https://download.pytorch.org/whl/cu126
-  ```
-
-### 3. Install remaining dependencies
-
-```bash
 pip install -r requirements.txt
-```
-
----
-
-## Usage
-
-```bash
 python jewellery_search.py
 ```
 
-### Quick Start Workflow
+---
+
+## App Workflow
 
 1. **Choose Dataset Folder**: Select the root folder containing your jewellery images (subfolders are scanned recursively; `.jpg`, `.jpeg`, `.png`, `.bmp`, `.gif`, `.webp` are supported).
 2. **Build / Load / Update Index**:
-   * **Build Index**: First-time indexing of the dataset. Saves index files to `~/.jewellery_search` (or your chosen save directory).
+   * **Build Index**: First-time indexing (~1.7 GB CLIP model downloads once). Saves index files to `~/.jewellery_search` (or your chosen directory).
    * **Load Index**: Instantly loads a previously built index.
    * **Update Index**: Incrementally embeds only new/modified images and removes deleted ones.
 3. **Choose Query Image**: Pick any jewellery photo to search against the catalogue.
@@ -84,15 +73,11 @@ python jewellery_search.py
 | Variable | Default | Description |
 | :--- | :--- | :--- |
 | `JEWELLERY_DEVICE` | `auto` | Force compute backend: `auto` (CUDA → MPS → CPU), `cuda`, `mps`, or `cpu` |
-| `JEWELLERY_BATCH` | Auto by device | Images per CLIP batch (default: 32/16/8 on CUDA by VRAM, 16 on MPS, 8 on CPU) |
+| `JEWELLERY_BATCH` | Auto by device | Images per CLIP batch (32/16/8 on CUDA by VRAM, 16 on MPS, 8 on CPU) |
 | `JEWELLERY_THREADS` | PyTorch default | Number of CPU threads for PyTorch |
 | `JEWELLERY_PREP_WORKERS` | `min(4, CPU count)` | Background threads for image decoding and cropping |
 | `JEWELLERY_MODEL` | `openai/clip-vit-large-patch14` | Hugging Face CLIP model ID (rebuild index after changing) |
 | `JEWELLERY_PAD_SQUARE` | `0` | Set to `1` to letter-box crops to a square before CLIP (rebuild index after changing) |
-
-**Example — force CPU mode:**
-* macOS / Linux: `JEWELLERY_DEVICE=cpu python jewellery_search.py`
-* Windows PowerShell: `$env:JEWELLERY_DEVICE="cpu"; python jewellery_search.py`
 
 ---
 
@@ -101,8 +86,10 @@ python jewellery_search.py
 ```text
 .
 ├── jewellery_search.py   # Complete cross-platform desktop application
-├── requirements.txt      # Python dependencies (install torch separately for CUDA/CPU/MPS)
+├── requirements.txt      # Python dependencies (PyTorch installed by launcher or manually)
+├── start_windows.bat     # One-click Windows launcher
+├── start_mac.command     # One-click macOS launcher
+├── start_linux.sh        # One-click Linux launcher
+├── .gitignore            # Keeps .venv, caches, and local indexes out of Git
 └── README.md             # Setup and usage documentation
 ```
-
-Saved indexes and logs default to `~/.jewellery_search/` (`jewellery.faiss`, `jewellery_meta.json`, `category_embeddings.npy`, `manifest.json`, and `app.log`).
